@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Clicker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Oooh+Baby&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --lime: #d4f53c;
+      --lime-soft: #e8ff8a;
+      --ink: #0a0a0a;
+      --muted: #6b6b6b;
+      --line: #d8d8d8;
+      --card: #ffffff;
+      --radius-card: 28px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background: #050a04;
+    }
+
+    #wallpaper {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: stretch;
+      gap: 16px;
+      width: min(1280px, 98vw);
+      max-height: min(720px, 92vh);
+    }
+
+    .app {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      width: auto;
+      min-height: min(640px, 88vh);
+      max-height: min(720px, 92vh);
+      padding: clamp(20px, 4vw, 36px);
+      background: var(--card);
+      border-radius: var(--radius-card);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      font-size: 11px;
+      line-height: 1.55;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .meta-block {
+      max-width: 220px;
+    }
+
+    .meta-block.right {
+      text-align: right;
+      margin-left: auto;
+    }
+
+    .meta-label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      place-items: center;
+      align-content: center;
+      min-height: 320px;
+      padding: 12px 0 28px;
+    }
+
+    .chip-group {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-group.a { top: 14%; left: 8%; }
+    .chip-group.b { top: 38%; right: 10%; }
+    .chip-group.c { bottom: 18%; left: 14%; }
+
+    .chip-value {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: #f2f2f2;
+      color: #555;
+      font-size: 10px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .count-wrap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+
+    .count-stroke,
+    .count-fill {
+      grid-area: 1 / 1;
+      font-family: "Oooh Baby", cursive;
+      font-size: clamp(5.5rem, 18vw, 11rem);
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      -webkit-text-stroke: 0;
+    }
+
+    .count-stroke {
+      color: var(--lime);
+      transform: translate(5px, 6px);
+      z-index: 0;
+    }
+
+    .count-fill {
+      position: relative;
+      z-index: 1;
+      color: #000000;
+      -webkit-text-fill-color: #000000;
+    }
+
+    .hero-caption {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .primary-row {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    #addBtn,
+    #minusBtn {
+      appearance: none;
+      border: 0;
+      border-radius: var(--radius-pill);
+      padding: 14px 34px;
+      background: var(--ink);
+      color: #fff;
+      font: 600 13px/1 "DM Sans", sans-serif;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    #addBtn:hover,
+    #minusBtn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+    }
+
+    #addBtn:active,
+    #minusBtn:active {
+      transform: translateY(0);
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      appearance: none;
+      border-radius: var(--radius-pill);
+      padding: 10px 18px;
+      font: 500 12px/1 "DM Sans", sans-serif;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pill.active {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .pill.ghost {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .pill.ghost:hover:not(:disabled) {
+      border-color: var(--ink);
+    }
+
+    .pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .clock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      padding: 10px 16px;
+      font-size: 12px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .clock-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--lime);
+    }
+
+    .hint {
+      margin: 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .glass-panel {
+      position: relative;
+      width: 280px;
+      flex-shrink: 0;
+      padding: 24px 20px;
+      border-radius: var(--radius-card);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0.06) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: #f6ffe8;
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(circle at 20% 0%, rgba(212, 245, 60, 0.22), transparent 55%);
+    }
+
+    .panel-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.62);
+      margin-bottom: 6px;
+    }
+
+    .panel-total {
+      font-size: clamp(2rem, 5vw, 2.6rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0 0 4px;
+      color: #fff;
+      text-shadow: 0 1px 12px rgba(212, 245, 60, 0.35);
+    }
+
+    .panel-subtitle {
+      margin: 0 0 22px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .panel-divider {
+      height: 1px;
+      margin-bottom: 18px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    }
+
+    .panel-heading {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .daily-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
+
+    .daily-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .daily-row.today {
+      border-color: rgba(212, 245, 60, 0.45);
+      background: rgba(212, 245, 60, 0.14);
+      color: #fff;
+    }
+
+    .daily-row span:last-child {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .daily-empty {
+      padding: 16px 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.55);
+      text-align: center;
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        flex-direction: column;
+        max-height: none;
+      }
+
+      .app {
+        max-height: none;
+      }
+
+      .glass-panel {
+        width: 100%;
+        max-height: 320px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .meta {
+        flex-direction: column;
+      }
+
+      .meta-block.right {
+        text-align: left;
+        margin-left: 0;
+      }
+
+      .chip-group {
+        display: none;
+      }
+
+      .hero {
+        min-height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper" aria-hidden="true"></canvas>
+  <div class="shell">
+  <main class="app">
+    <header class="meta">
+      <div class="meta-block">
+        <span class="meta-label">Tracker</span>
+        Job applications<br />
+        sent today
+      </div>
+      <div class="meta-block right">
+        <span class="meta-label">Session</span>
+        <span id="todayDate"></span><br />
+        Tap +1 after each send
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="chip-group a">
+        <span id="focusPct" class="chip-value">0%</span>
+        <span class="chip">Focus</span>
+      </div>
+      <div class="chip-group b">
+        <span id="momentumPct" class="chip-value">0%</span>
+        <span class="chip">Momentum</span>
+      </div>
+      <div class="chip-group c">
+        <span id="goalPct" class="chip-value">0%</span>
+        <span class="chip">Daily goal</span>
+      </div>
+
+      <div>
+        <div class="count-wrap" aria-live="polite">
+          <span id="countStroke" class="count-stroke" aria-hidden="true">0</span>
+          <span id="count" class="count-fill">0</span>
+        </div>
+        <p class="hero-caption">Applications sent</p>
+      </div>
+    </section>
+
+    <section class="actions">
+      <div class="primary-row">
+        <button id="minusBtn" type="button">−1</button>
+        <button id="addBtn" type="button">+1 Application</button>
+      </div>
+
+      <footer class="footer">
+        <div class="nav-pills">
+          <button class="pill active" type="button" aria-current="page">Tracker</button>
+          <button id="pipBtn" class="pill ghost" type="button">Picture in Picture</button>
+        </div>
+        <div class="clock-pill" aria-label="Current time">
+          <span class="dot"></span>
+          <span id="clock">00:00</span>
+        </div>
+      </footer>
+
+      <p id="pipHint" class="hint"></p>
+    </section>
+  </main>
+
+  <aside class="glass-panel" aria-label="Application history">
+    <span class="panel-label">All time</span>
+    <p id="totalCount" class="panel-total">0</p>
+    <p class="panel-subtitle">Total applications sent</p>
+    <div class="panel-divider"></div>
+    <h2 class="panel-heading">Daily breakdown</h2>
+    <ul id="dailyList" class="daily-list"></ul>
+  </aside>
+  </div>
+
+  <script>
+    const wallpaper = document.getElementById("wallpaper");
+    const wallpaperCtx = wallpaper.getContext("2d", { alpha: false });
+
+    const BAYER_4 = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5]
+    ];
+
+    const PALETTE = [
+      [4, 8, 3],
+      [10, 18, 5],
+      [20, 36, 8],
+      [34, 58, 12],
+      [52, 82, 18],
+      [78, 118, 26],
+      [108, 152, 34]
+    ];
+
+    const LOOP_MS = 14000;
+    const SCALE = 6;
+    const DITHER_AMOUNT = 0.09;
+    let frameId = 0;
+    let imageData;
+    let pixels;
+    let aspect = 1;
+
+    function resizeWallpaper() {
+      wallpaper.width = Math.ceil(window.innerWidth / SCALE);
+      wallpaper.height = Math.ceil(window.innerHeight / SCALE);
+      aspect = wallpaper.width / wallpaper.height;
+      imageData = wallpaperCtx.createImageData(wallpaper.width, wallpaper.height);
+      pixels = imageData.data;
+    }
+
+    function swirlField(x, y, t) {
+      const cx = (x - 0.5) * aspect * 1.7;
+      const cy = (y - 0.5) * 1.7;
+
+      const cosT = Math.cos(t);
+      const sinT = Math.sin(t);
+      const rx = cx * cosT - cy * sinT;
+      const ry = cx * sinT + cy * cosT;
+      const dist = Math.sqrt(rx * rx + ry * ry);
+
+      const spiral = rx * sinT * 1.6 + ry * cosT * 1.6 + dist * 5.5;
+      const waveA = Math.sin(spiral + t);
+      const waveB = Math.sin(rx * 3.2 + ry * 2.4 + t * 2);
+      const waveC = Math.cos(dist * 6 - t + rx * ry * 1.2);
+
+      return (waveA + waveB + waveC) * 0.085 + 0.34;
+    }
+
+    function ditherIndex(value, x, y) {
+      const levels = PALETTE.length - 1;
+      const bayer = BAYER_4[y & 3][x & 3] / 16;
+      const softened = Math.min(1, Math.max(0, value + (bayer - 0.5) * DITHER_AMOUNT));
+      return Math.min(levels, Math.max(0, Math.round(softened * levels)));
+    }
+
+    function drawWallpaper(now) {
+      const t = (now / LOOP_MS) * Math.PI * 2;
+      const width = wallpaper.width;
+      const height = wallpaper.height;
+      let offset = 0;
+
+      for (let y = 0; y < height; y += 1) {
+        const ny = y / height;
+        for (let x = 0; x < width; x += 1) {
+          const nx = x / width;
+          const value = swirlField(nx, ny, t);
+          const color = PALETTE[ditherIndex(value, x, y)];
+
+          pixels[offset] = color[0];
+          pixels[offset + 1] = color[1];
+          pixels[offset + 2] = color[2];
+          pixels[offset + 3] = 255;
+          offset += 4;
+        }
+      }
+
+      wallpaperCtx.putImageData(imageData, 0, 0);
+      frameId = requestAnimationFrame(drawWallpaper);
+    }
+
+    resizeWallpaper();
+    window.addEventListener("resize", resizeWallpaper);
+    frameId = requestAnimationFrame(drawWallpaper);
+
+    const countEl = document.getElementById("count");
+    const countStrokeEl = document.getElementById("countStroke");
+    const addBtn = document.getElementById("addBtn");
+    const minusBtn = document.getElementById("minusBtn");
+    const pipBtn = document.getElementById("pipBtn");
+    const pipHint = document.getElementById("pipHint");
+    const todayDateEl = document.getElementById("todayDate");
+    const clockEl = document.getElementById("clock");
+    const focusPctEl = document.getElementById("focusPct");
+    const momentumPctEl = document.getElementById("momentumPct");
+    const goalPctEl = document.getElementById("goalPct");
+    const totalCountEl = document.getElementById("totalCount");
+    const dailyListEl = document.getElementById("dailyList");
+
+    const STORAGE_KEY = "applications-clicker-count";
+    const DATE_KEY = "applications-clicker-date";
+    const TIMESTAMPS_KEY = "applications-clicker-timestamps";
+    const HISTORY_KEY = "applications-clicker-history";
+    const DAILY_GOAL = 10;
+    const FOCUS_GAP_MINUTES = 20;
+    const MOMENTUM_WINDOW_MS = 30 * 60 * 1000;
+
+    let count = 0;
+    let timestamps = [];
+    let history = {};
+    let pipWindow = null;
+    let pipCountEl = null;
+    let pipStrokeEl = null;
+
+    function todayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function loadHistory() {
+      history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "{}");
+    }
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    }
+
+    function syncTodayHistory() {
+      const key = todayKey();
+      if (count > 0) {
+        history[key] = count;
+      } else {
+        delete history[key];
+      }
+      saveHistory();
+    }
+
+    function calcTotal() {
+      return Object.values(history).reduce((sum, value) => sum + value, 0);
+    }
+
+    function formatHistoryDate(dateKey) {
+      const today = todayKey();
+      if (dateKey === today) return "Today";
+
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayKey = yesterday.toISOString().slice(0, 10);
+      if (dateKey === yesterdayKey) return "Yesterday";
+
+      const [year, month, day] = dateKey.split("-").map(Number);
+      return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    function renderHistory() {
+      const entries = Object.entries(history)
+        .filter(([, value]) => value > 0)
+        .sort(([a], [b]) => b.localeCompare(a));
+
+      totalCountEl.textContent = String(calcTotal());
+
+      if (entries.length === 0) {
+        dailyListEl.innerHTML = '<li class="daily-empty">No applications logged yet</li>';
+        return;
+      }
+
+      dailyListEl.innerHTML = entries
+        .map(([dateKey, value]) => {
+          const todayClass = dateKey === todayKey() ? " today" : "";
+          return `<li class="daily-row${todayClass}"><span>${formatHistoryDate(dateKey)}</span><span>${value}</span></li>`;
+        })
+        .join("");
+    }
+
+    function loadCount() {
+      loadHistory();
+
+      const savedDate = localStorage.getItem(DATE_KEY);
+      const savedCount = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+      const savedTimestamps = JSON.parse(localStorage.getItem(TIMESTAMPS_KEY) || "[]");
+
+      if (savedDate === todayKey()) {
+        count = savedCount;
+        timestamps = savedTimestamps;
+      } else {
+        if (savedDate && savedCount > 0) {
+          history[savedDate] = savedCount;
+          saveHistory();
+        }
+        count = 0;
+        timestamps = [];
+        localStorage.setItem(DATE_KEY, todayKey());
+        localStorage.setItem(STORAGE_KEY, "0");
+        localStorage.setItem(TIMESTAMPS_KEY, "[]");
+      }
+
+      if (Object.keys(history).length === 0 && savedDate && savedCount > 0) {
+        history[savedDate] = savedCount;
+        saveHistory();
+      }
+
+      syncTodayHistory();
+    }
+
+    function calcFocus() {
+      if (timestamps.length === 0) return 0;
+      if (timestamps.length === 1) return 100;
+
+      const gaps = [];
+      for (let i = 1; i < timestamps.length; i += 1) {
+        gaps.push((timestamps[i] - timestamps[i - 1]) / 60000);
+      }
+
+      const focusedGaps = gaps.filter((gap) => gap <= FOCUS_GAP_MINUTES).length;
+      return Math.round((focusedGaps / gaps.length) * 100);
+    }
+
+    function countInWindow(startMs, endMs) {
+      return timestamps.filter((ts) => ts >= startMs && ts < endMs).length;
+    }
+
+    function calcMomentum() {
+      if (timestamps.length === 0) return 0;
+      if (timestamps.length === 1) return 50;
+
+      const now = Date.now();
+      const recent = countInWindow(now - MOMENTUM_WINDOW_MS, now);
+      const previous = countInWindow(now - MOMENTUM_WINDOW_MS * 2, now - MOMENTUM_WINDOW_MS);
+
+      if (previous === 0) {
+        return clamp(Math.round(recent * 25), 0, 100);
+      }
+
+      const ratio = recent / previous;
+      return clamp(Math.round(50 + (ratio - 1) * 50), 0, 100);
+    }
+
+    function calcGoal() {
+      return clamp(Math.round((count / DAILY_GOAL) * 100), 0, 100);
+    }
+
+    function renderMetrics() {
+      focusPctEl.textContent = `${calcFocus()}%`;
+      momentumPctEl.textContent = `${calcMomentum()}%`;
+      goalPctEl.textContent = `${calcGoal()}%`;
+    }
+
+    function renderCount() {
+      const value = String(count);
+      countEl.textContent = value;
+      countStrokeEl.textContent = value;
+      if (pipCountEl) pipCountEl.textContent = value;
+      if (pipStrokeEl) pipStrokeEl.textContent = value;
+      renderMetrics();
+      renderHistory();
+    }
+
+    function saveCount() {
+      localStorage.setItem(DATE_KEY, todayKey());
+      localStorage.setItem(STORAGE_KEY, String(count));
+      localStorage.setItem(TIMESTAMPS_KEY, JSON.stringify(timestamps));
+      syncTodayHistory();
+    }
+
+    function formatDate() {
+      return new Date().toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    function updateClock() {
+      const now = new Date();
+      clockEl.textContent = now.toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+    }
+
+    function updatePiPAvailability() {
+      if (!("documentPictureInPicture" in window)) {
+        pipBtn.disabled = true;
+        pipHint.textContent = "Picture-in-Picture needs a Chromium browser.";
+      }
+    }
+
+    addBtn.addEventListener("click", () => {
+      count += 1;
+      timestamps.push(Date.now());
+      saveCount();
+      renderCount();
+    });
+
+    minusBtn.addEventListener("click", () => {
+      if (count === 0) return;
+      count -= 1;
+      timestamps.pop();
+      saveCount();
+      renderCount();
+    });
+
+    pipBtn.addEventListener("click", async () => {
+      if (!("documentPictureInPicture" in window)) return;
+
+      try {
+        if (pipWindow && !pipWindow.closed) {
+          pipWindow.close();
+          pipWindow = null;
+          pipCountEl = null;
+          pipStrokeEl = null;
+          pipBtn.textContent = "Picture in Picture";
+          pipBtn.classList.add("ghost");
+          pipBtn.classList.remove("active");
+          return;
+        }
+
+        pipWindow = await window.documentPictureInPicture.requestWindow({
+          width: 280,
+          height: 200
+        });
+
+        pipWindow.document.body.innerHTML = `
+          <div class="pip-card">
+            <div class="pip-label">Applications sent</div>
+            <div class="pip-count-wrap">
+              <span id="pipStroke" class="pip-stroke">0</span>
+              <span id="pipCount" class="pip-fill">0</span>
+            </div>
+          </div>
+        `;
+
+        const style = pipWindow.document.createElement("style");
+        style.textContent = `
+          :root { --lime: #d4f53c; --ink: #0a0a0a; }
+          body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: #fff;
+            font-family: "DM Sans", system-ui, sans-serif;
+          }
+          .pip-card { text-align: center; padding: 16px; }
+          .pip-label {
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6b6b6b;
+            margin-bottom: 8px;
+          }
+          .pip-count-wrap {
+            position: relative;
+            display: grid;
+            place-items: center;
+          }
+          .pip-stroke, .pip-fill {
+            grid-area: 1 / 1;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 72px;
+            line-height: 1;
+          }
+          .pip-stroke {
+            color: transparent;
+            -webkit-text-stroke: 8px var(--lime);
+          }
+          .pip-fill { color: var(--ink); }
+        `;
+        pipWindow.document.head.appendChild(style);
+
+        pipCountEl = pipWindow.document.getElementById("pipCount");
+        pipStrokeEl = pipWindow.document.getElementById("pipStroke");
+        renderCount();
+
+        pipBtn.textContent = "Close PiP";
+        pipBtn.classList.remove("ghost");
+        pipBtn.classList.add("active");
+
+        pipWindow.addEventListener("pagehide", () => {
+          pipWindow = null;
+          pipCountEl = null;
+          pipStrokeEl = null;
+          pipBtn.textContent = "Picture in Picture";
+          pipBtn.classList.add("ghost");
+          pipBtn.classList.remove("active");
+        });
+      } catch (error) {
+        console.error(error);
+        pipHint.textContent = "Could not open Picture-in-Picture window.";
+      }
+    });
+
+    loadCount();
+    todayDateEl.textContent = formatDate();
+    renderCount();
+    updatePiPAvailability();
+    updateClock();
+    setInterval(updateClock, 1000);
+    setInterval(renderMetrics, 60000);
+  </script>
+</body>
+</html>
